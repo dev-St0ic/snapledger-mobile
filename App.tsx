@@ -2,7 +2,14 @@ import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { ExpenseDetailModal } from './src/components/ExpenseDetailModal';
 import { DEFAULT_SETTINGS } from './src/data/samples';
@@ -323,7 +330,9 @@ function SnapLedgerApp() {
 }
 
 export default function App() {
-  if (Platform.OS === 'web') {
+  const { width } = useWindowDimensions();
+
+  if (Platform.OS === 'web' && width > 500) {
     return (
       <SafeAreaProvider>
         <View style={styles.webStage}>
