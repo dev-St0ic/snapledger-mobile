@@ -17,7 +17,7 @@ import {
   View,
 } from 'react-native';
 import { EXPENSE_CATEGORIES, SAMPLE_RECEIPT_PRESETS } from '../data/samples';
-import { scanReceiptWithN8n } from '../services/n8nClient';
+import { fetchActiveN8nBaseUrl, scanReceiptWithN8n } from '../services/n8nClient';
 import { COLORS, CODE_FONT, MONO_FONT, RADIUS, SPACING } from '../theme/tokens';
 import {
   AppSettings,
@@ -90,7 +90,10 @@ export function ScanScreen({
         throw new Error('Unable to encode captured photo.');
       }
 
-      if (!settings.n8nBaseUrl.trim()) {
+      const activeBaseUrl =
+        (await fetchActiveN8nBaseUrl()) || settings.n8nBaseUrl.trim();
+
+      if (!activeBaseUrl) {
         setExtractStep('');
         setExtracting(false);
         const today = new Date().toISOString().slice(0, 10);
@@ -104,19 +107,19 @@ export function ScanScreen({
           total: 0,
           aiConfidence: 1,
           policyFlag: null,
-          aiNotes: 'Receipt saved locally. Connect n8n in Settings for automatic OCR.',
+          aiNotes: 'Receipt saved locally while automation service is on standby.',
           lineItems: [],
           receiptHash: `local_${Date.now()}`,
           recommendedStatus: 'approved',
           source: 'demo_local',
         });
-        setErrorBanner('n8n URL not set — enter fields manually or configure n8n.');
+        setErrorBanner('Live OCR service is currently on standby — enter details manually or use a preset.');
         return;
       }
 
       setExtractStep('Reading line items & checking policy…');
       const extracted = await scanReceiptWithN8n({
-        baseUrl: settings.n8nBaseUrl,
+        baseUrl: activeBaseUrl,
         imageBase64: compressed.base64,
         mimeType: 'image/jpeg',
         employeeName: settings.employeeName,

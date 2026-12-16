@@ -19,6 +19,7 @@ import { ExpensesScreen } from './src/screens/ExpensesScreen';
 import { ScanScreen } from './src/screens/ScanScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import {
+  fetchActiveN8nBaseUrl,
   fetchExpensesFromN8n,
   sendApprovalDecisionToN8n,
 } from './src/services/n8nClient';
@@ -97,13 +98,23 @@ function SnapLedgerApp() {
       setExpenses(loadedExpenses);
       setSettings(loadedSettings);
 
-      if (loadedSettings.n8nBaseUrl) {
-        syncFromN8n(loadedSettings.n8nBaseUrl);
+      const remoteUrl = (await fetchActiveN8nBaseUrl()) || loadedSettings.n8nBaseUrl;
+      if (mounted && remoteUrl) {
+        if (remoteUrl !== loadedSettings.n8nBaseUrl) {
+          const syncedSettings = { ...loadedSettings, n8nBaseUrl: remoteUrl };
+          setSettings(syncedSettings);
+          await saveSettings(syncedSettings);
+        }
+        syncFromN8n(remoteUrl);
       }
 
       const push = await registerForPushNotificationsAsync();
       if (mounted && push.token && push.token !== loadedSettings.expoPushToken) {
-        const nextSettings = { ...loadedSettings, expoPushToken: push.token };
+        const nextSettings = {
+          ...loadedSettings,
+          n8nBaseUrl: remoteUrl || loadedSettings.n8nBaseUrl,
+          expoPushToken: push.token,
+        };
         setSettings(nextSettings);
         await saveSettings(nextSettings);
       }
@@ -117,8 +128,14 @@ function SnapLedgerApp() {
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
-      if (settings.n8nBaseUrl.trim()) {
-        await syncFromN8n(settings.n8nBaseUrl);
+      const activeUrl = (await fetchActiveN8nBaseUrl()) || settings.n8nBaseUrl.trim();
+      if (activeUrl) {
+        if (activeUrl !== settings.n8nBaseUrl) {
+          const updated = { ...settings, n8nBaseUrl: activeUrl };
+          setSettings(updated);
+          await saveSettings(updated);
+        }
+        await syncFromN8n(activeUrl);
       } else {
         const local = await loadExpenses();
         setExpenses(local);
@@ -126,7 +143,7 @@ function SnapLedgerApp() {
     } finally {
       setRefreshing(false);
     }
-  }, [settings.n8nBaseUrl, syncFromN8n]);
+  }, [settings, syncFromN8n]);
 
   const handleExpenseCreated = useCallback(
     async (expense: Expense) => {
@@ -163,8 +180,9 @@ function SnapLedgerApp() {
       setExpenses(updatedList);
       await saveExpenses(updatedList);
 
+      const activeUrl = (await fetchActiveN8nBaseUrl()) || settings.n8nBaseUrl;
       const sync = await sendApprovalDecisionToN8n({
-        baseUrl: settings.n8nBaseUrl,
+        baseUrl: activeUrl,
         expenseCode: expense.expenseCode,
         merchant: expense.merchant,
         total: expense.total,
@@ -321,10 +339,12 @@ function SnapLedgerApp() {
       <SettingsScreen
         visible={settingsOpen}
         settings={settings}
+        n8nConnected={n8nConnected}
         onClose={() => setSettingsOpen(false)}
         onSaveSettings={handleSaveSettings}
         onResetDemo={handleResetDemo}
         onConnectionStatusChange={setN8nConnected}
+        onSyncRemote={syncFromN8n}
       />
     </SafeAreaView>
   );

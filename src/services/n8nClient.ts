@@ -7,11 +7,36 @@ import {
   LineItem,
 } from '../types/expense';
 
+export const RUNTIME_CONFIG_URL =
+  process.env.EXPO_PUBLIC_RUNTIME_CONFIG_URL ??
+  'https://frontdesk-ai-woad.vercel.app/api/runtime-n8n';
+
 export function normalizeBaseUrl(raw: string): string {
   const trimmed = raw.trim().replace(/\/+$/, '');
   if (!trimmed) return '';
   if (/^https?:\/\//i.test(trimmed)) return trimmed;
   return `https://${trimmed}`;
+}
+
+export async function fetchActiveN8nBaseUrl(): Promise<string | null> {
+  try {
+    const res = await fetchWithTimeout(
+      RUNTIME_CONFIG_URL,
+      {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+      },
+      6000
+    );
+    if (!res.ok) return null;
+    const json = (await res.json()) as { ok?: boolean; n8nBaseUrl?: string | null };
+    if (json?.ok && typeof json.n8nBaseUrl === 'string' && json.n8nBaseUrl.trim()) {
+      return normalizeBaseUrl(json.n8nBaseUrl);
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 async function fetchWithTimeout(

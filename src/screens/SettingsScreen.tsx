@@ -13,7 +13,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { normalizeBaseUrl, pingN8nBackend } from '../services/n8nClient';
+import { fetchActiveN8nBaseUrl, pingN8nBackend } from '../services/n8nClient';
 import {
   registerForPushNotificationsAsync,
   sendLocalNotificationAsync,
@@ -24,68 +24,92 @@ import { AppSettings, CurrencyCode } from '../types/expense';
 interface SettingsModalProps {
   visible: boolean;
   settings: AppSettings;
+  n8nConnected: boolean;
   onClose: () => void;
   onSaveSettings: (next: AppSettings) => Promise<void>;
   onResetDemo: () => Promise<void>;
   onConnectionStatusChange: (connected: boolean) => void;
+  onSyncRemote: (baseUrl: string) => Promise<void>;
 }
 
 export function SettingsScreen({
   visible,
   settings,
+  n8nConnected,
   onClose,
   onSaveSettings,
   onResetDemo,
   onConnectionStatusChange,
+  onSyncRemote,
 }: SettingsModalProps) {
-  const [n8nUrl, setN8nUrl] = useState(settings.n8nBaseUrl);
   const [employeeName, setEmployeeName] = useState(settings.employeeName);
   const [employeeEmail, setEmployeeEmail] = useState(settings.employeeEmail);
   const [capText, setCapText] = useState(String(settings.autoApproveLimit));
   const [currency, setCurrency] = useState<CurrencyCode>(settings.currency);
 
-  const [pinging, setPinging] = useState(false);
-  const [pingResult, setPingResult] = useState<{ ok: boolean; message: string } | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [pushStatus, setPushStatus] = useState<string>('');
 
   useEffect(() => {
     if (visible) {
-      setN8nUrl(settings.n8nBaseUrl);
       setEmployeeName(settings.employeeName);
       setEmployeeEmail(settings.employeeEmail);
       setCapText(String(settings.autoApproveLimit));
       setCurrency(settings.currency);
+      setStatusMessage(null);
     }
   }, [visible, settings]);
 
-  async function handleSaveAndPing() {
+  async function handleSaveProfile() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    const cleanedUrl = normalizeBaseUrl(n8nUrl);
     const parsedCap = Math.max(0, parseFloat(capText) || 5000);
-
     const updated: AppSettings = {
       ...settings,
-      n8nBaseUrl: cleanedUrl,
       employeeName: employeeName.trim() || 'Jerald Reyes',
-      employeeEmail: employeeEmail.trim() || 'jerald@snapledger.demo',
+      employeeEmail: employeeEmail.trim() || 'jeraldgreyes.dev@gmail.com',
       autoApproveLimit: parsedCap,
       currency,
     };
-
-    setN8nUrl(cleanedUrl);
     await onSaveSettings(updated);
+    setStatusMessage({ ok: true, text: 'Profile and spend policy saved.' });
+  }
 
-    if (!cleanedUrl) {
-      setPingResult({ ok: false, message: 'Saved in local mode (no n8n URL).' });
-      onConnectionStatusChange(false);
-      return;
+  async function handleReconnect() {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    setChecking(true);
+    setStatusMessage(null);
+
+    try {
+      const latestUrl = (await fetchActiveN8nBaseUrl()) || settings.n8nBaseUrl;
+      if (!latestUrl) {
+        onConnectionStatusChange(false);
+        setStatusMessage({
+          ok: false,
+          text: 'Automation service is currently offline — local demo mode active.',
+        });
+        return;
+      }
+
+      const ping = await pingN8nBackend(latestUrl);
+      if (ping.ok) {
+        await onSaveSettings({ ...settings, n8nBaseUrl: latestUrl });
+        await onSyncRemote(latestUrl);
+        onConnectionStatusChange(true);
+        setStatusMessage({
+          ok: true,
+          text: `Connected to live OCR & approval engine (${ping.latencyMs}ms).`,
+        });
+      } else {
+        onConnectionStatusChange(false);
+        setStatusMessage({
+          ok: false,
+          text: 'Automation host is currently on standby — local demo mode active.',
+        });
+      }
+    } finally {
+      setChecking(false);
     }
-
-    setPinging(true);
-    const res = await pingN8nBackend(cleanedUrl);
-    setPinging(false);
-    setPingResult({ ok: res.ok, message: res.message });
-    onConnectionStatusChange(res.ok);
   }
 
   async function handleRegisterPush() {
@@ -108,7 +132,7 @@ export function SettingsScreen({
   function handleConfirmReset() {
     Alert.alert(
       'Reset Demo Ledger?',
-      'Restores the 4 sample receipts without clearing your n8n URL.',
+      'Restores the 4 sample receipts.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -142,54 +166,60 @@ export function SettingsScreen({
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Automation Bridge */}
+          {/* Automation Cloud Status (No Raw Tunnel URL Exposed) */}
           <View style={styles.section}>
-            <Text style={styles.sectionLabel}>N8N AUTOMATION BRIDGE</Text>
+            <Text style={styles.sectionLabel}>AUTOMATION ENGINE</Text>
             <View style={styles.group}>
-              <View style={styles.rowBlock}>
-                <Text style={styles.rowLabel}>Webhook Base URL</Text>
-                <TextInput
-                  value={n8nUrl}
-                  onChangeText={setN8nUrl}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  placeholder="https://your-tunnel.trycloudflare.com"
-                  placeholderTextColor={COLORS.inkFaint}
-                  style={styles.urlInput}
-                />
+              <View style={styles.statusRow}>
+                <View style={styles.statusLeft}>
+                  <View
+                    style={[
+                      styles.statusDot,
+                      {
+                        backgroundColor: n8nConnected
+                          ? COLORS.emeraldBright
+                          : COLORS.amber,
+                      },
+                    ]}
+                  />
+                  <View>
+                    <Text style={styles.statusTitle}>
+                      {n8nConnected ? 'Live Cloud Sync Active' : 'Standby · Demo Mode'}
+                    </Text>
+                    <Text style={styles.statusSub}>
+                      {n8nConnected
+                        ? 'Gemini Vision OCR, Postgres & Gmail connected'
+                        : 'Auto-connects silently when your n8n host is online'}
+                    </Text>
+                  </View>
+                </View>
               </View>
 
-              <View style={styles.endpointList}>
-                <Text style={styles.endpoint}>POST /webhook/snapledger-scan</Text>
-                <Text style={styles.endpoint}>POST /webhook/snapledger-decision</Text>
-                <Text style={styles.endpoint}>GET  /webhook/snapledger-expenses</Text>
-              </View>
-
-              {pingResult ? (
+              {statusMessage ? (
                 <View
                   style={[
                     styles.pingStrip,
-                    pingResult.ok ? styles.pingOk : styles.pingWarn,
+                    statusMessage.ok ? styles.pingOk : styles.pingWarn,
                   ]}
                 >
                   <Text
                     style={[
                       styles.pingText,
-                      { color: pingResult.ok ? COLORS.emerald : COLORS.amber },
+                      { color: statusMessage.ok ? COLORS.emerald : COLORS.amber },
                     ]}
                   >
-                    {pingResult.message}
+                    {statusMessage.text}
                   </Text>
                 </View>
               ) : null}
 
               <Pressable
-                disabled={pinging}
-                onPress={handleSaveAndPing}
-                style={[styles.primaryBtn, pinging && { opacity: 0.65 }]}
+                disabled={checking}
+                onPress={handleReconnect}
+                style={[styles.primaryBtn, checking && { opacity: 0.65 }]}
               >
                 <Text style={styles.primaryBtnText}>
-                  {pinging ? 'Testing connection…' : 'Save & Test Connection'}
+                  {checking ? 'Checking connection…' : 'Sync & Reconnect'}
                 </Text>
               </Pressable>
             </View>
@@ -242,6 +272,10 @@ export function SettingsScreen({
                   ))}
                 </View>
               </View>
+
+              <Pressable onPress={handleSaveProfile} style={styles.ghostBtnFull}>
+                <Text style={styles.ghostBtnText}>Save Profile & Policy</Text>
+              </Pressable>
             </View>
           </View>
 
@@ -250,9 +284,11 @@ export function SettingsScreen({
             <Text style={styles.sectionLabel}>NOTIFICATIONS</Text>
             <View style={styles.group}>
               <View style={styles.rowBlock}>
-                <Text style={styles.rowLabel}>Expo Push Token</Text>
+                <Text style={styles.rowLabel}>Device Alert Status</Text>
                 <Text selectable style={styles.tokenText}>
-                  {settings.expoPushToken ?? 'Unavailable inside Expo Go sandbox (local alerts active)'}
+                  {settings.expoPushToken
+                    ? 'Push token registered'
+                    : 'Local mobile notifications active'}
                 </Text>
                 {pushStatus ? <Text style={styles.pushNote}>{pushStatus}</Text> : null}
               </View>
@@ -353,33 +389,39 @@ const styles = StyleSheet.create({
     padding: SPACING.lg,
     gap: 12,
   },
+  statusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  statusLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
+  },
+  statusDot: {
+    width: 9,
+    height: 9,
+    borderRadius: 5,
+  },
+  statusTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.ink,
+  },
+  statusSub: {
+    fontSize: 12,
+    color: COLORS.inkMuted,
+    marginTop: 1,
+  },
   rowBlock: {
-    gap: 6,
+    gap: 4,
   },
   rowLabel: {
     fontSize: 12,
     fontWeight: '600',
     color: COLORS.inkSecondary,
-  },
-  urlInput: {
-    fontFamily: CODE_FONT,
-    fontSize: 12,
-    color: COLORS.ink,
-    backgroundColor: COLORS.surfaceSubtle,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.sm,
-    paddingHorizontal: 10,
-    paddingVertical: 10,
-  },
-  endpointList: {
-    gap: 3,
-    paddingHorizontal: 2,
-  },
-  endpoint: {
-    fontFamily: CODE_FONT,
-    fontSize: 10.5,
-    color: COLORS.inkFaint,
   },
   pingStrip: {
     borderLeftWidth: 3,
@@ -456,12 +498,12 @@ const styles = StyleSheet.create({
     color: COLORS.onObsidian,
   },
   tokenText: {
-    fontFamily: CODE_FONT,
-    fontSize: 11,
+    fontSize: 12,
     color: COLORS.inkMuted,
   },
   pushNote: {
-    fontSize: 11,
+    fontSize: 12,
+    lineHeight: 17,
     color: COLORS.inkSecondary,
   },
   dualRow: {
@@ -476,6 +518,15 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.border,
     backgroundColor: COLORS.surfaceSubtle,
+  },
+  ghostBtnFull: {
+    alignItems: 'center',
+    paddingVertical: 10,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surfaceSubtle,
+    marginTop: 4,
   },
   ghostBtnText: {
     fontSize: 12,
