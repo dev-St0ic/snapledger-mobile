@@ -1,25 +1,47 @@
 {
   "expo": {
-    "name": "snapledger-mobile",
+    "name": "SnapLedger",
     "slug": "snapledger-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
+    "backgroundColor": "#F7F7F5",
+    "splash": {
+      "backgroundColor": "#F7F7F5"
+    },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "SnapLedger uses the camera to capture receipts for AI expense extraction.",
+        "NSPhotoLibraryUsageDescription": "SnapLedger accesses your photo library so you can upload receipt screenshots."
+      }
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#F7F7F5",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.READ_EXTERNAL_STORAGE"
+      ],
       "predictiveBackGestureEnabled": false
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow SnapLedger to select receipt photos and screenshots.",
+          "cameraPermission": "Allow SnapLedger to capture paper receipts with your camera."
+        }
+      ],
+      "expo-notifications"
+    ]
   }
 }
