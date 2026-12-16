@@ -1,5 +1,7 @@
 # SnapLedger — AI Mobile Receipt Scanner & Expense Approval App
 
+**Live Web Demo:** [https://snapledger-mobile.vercel.app](https://snapledger-mobile.vercel.app) · **Android APK:** [Download Latest Build (Expo EAS)](https://expo.dev/accounts/st0icc/projects/snapledger-mobile/builds/9d56ffe9-b6c1-4745-b69f-c21d507fd939)
+
 A mobile-first **React Native (Expo SDK 58 + TypeScript)** expense management app powered by **n8n**, **Google Gemini Vision**, **PostgreSQL**, and **Gmail / Expo Push Notifications**.
 
 Employees snap a paper receipt or upload an e-receipt screenshot (Grab, GCash, restaurant BIR receipts); **n8n + Gemini Vision** extracts line items, 12% VAT breakdown, and company policy violations in ~3–7 seconds, persists the ledger in **PostgreSQL**, auto-approves compliant receipts under the spend cap, and routes flagged claims (e.g., over-limit or alcohol items) to a **Manager Approval Queue** with one-tap decisions and automated email/push alerts.

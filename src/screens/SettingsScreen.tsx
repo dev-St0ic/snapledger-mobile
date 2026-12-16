@@ -315,7 +315,7 @@ export function SettingsScreen({
                   onPress={() =>
                     Linking.openURL(
                       process.env.EXPO_PUBLIC_ANDROID_APK_URL ??
-                        'https://expo.dev/accounts/st0icc/projects/snapledger-mobile/builds/c7f080d8-0dcd-4a9e-acc9-3fd5dbb24167'
+                        'https://expo.dev/accounts/st0icc/projects/snapledger-mobile/builds/9d56ffe9-b6c1-4745-b69f-c21d507fd939'
                     )
                   }
                   style={styles.primaryBtn}
