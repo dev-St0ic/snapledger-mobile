@@ -153,8 +153,9 @@ export function SettingsScreen({
       presentationStyle="pageSheet"
       onRequestClose={onClose}
     >
-      <View style={styles.sheet}>
-        <View style={styles.topBar}>
+      <View style={styles.modalBackdrop}>
+        <View style={styles.sheet}>
+          <View style={styles.topBar}>
           <Text style={styles.title}>Settings</Text>
           <Pressable onPress={onClose} style={styles.doneBtn}>
             <Text style={styles.doneText}>Done</Text>
@@ -330,14 +331,30 @@ export function SettingsScreen({
             <Text style={styles.resetText}>Reset local demo receipts</Text>
           </Pressable>
         </ScrollView>
+        </View>
       </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: Platform.OS === 'web' ? '#E8E6DF' : COLORS.canvas,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: Platform.OS === 'web' ? 16 : 0,
+    paddingHorizontal: Platform.OS === 'web' ? 12 : 0,
+  },
   sheet: {
     flex: 1,
+    width: '100%',
+    maxWidth: Platform.OS === 'web' ? 404 : undefined,
+    maxHeight: Platform.OS === 'web' ? 820 : undefined,
+    borderRadius: Platform.OS === 'web' ? 28 : 0,
+    overflow: 'hidden',
+    borderWidth: Platform.OS === 'web' ? 1 : 0,
+    borderColor: COLORS.borderStrong,
     backgroundColor: COLORS.canvas,
   },
   topBar: {

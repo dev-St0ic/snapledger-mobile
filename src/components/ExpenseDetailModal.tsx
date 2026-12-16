@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import {
   Image,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -53,7 +54,8 @@ export function ExpenseDetailModal({
 
   return (
     <Modal visible={!!expense} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <View style={styles.container}>
+      <View style={styles.backdrop}>
+        <View style={styles.container}>
         <View style={styles.header}>
           <View>
             <Text style={styles.code}>{expense.expenseCode}</Text>
@@ -193,14 +195,30 @@ export function ExpenseDetailModal({
             </View>
           ) : null}
         </ScrollView>
+        </View>
       </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
+  backdrop: {
+    flex: 1,
+    backgroundColor: Platform.OS === 'web' ? '#E8E6DF' : COLORS.canvas,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: Platform.OS === 'web' ? 16 : 0,
+    paddingHorizontal: Platform.OS === 'web' ? 12 : 0,
+  },
   container: {
     flex: 1,
+    width: '100%',
+    maxWidth: Platform.OS === 'web' ? 404 : undefined,
+    maxHeight: Platform.OS === 'web' ? 820 : undefined,
+    borderRadius: Platform.OS === 'web' ? 28 : 0,
+    overflow: 'hidden',
+    borderWidth: Platform.OS === 'web' ? 1 : 0,
+    borderColor: COLORS.borderStrong,
     backgroundColor: COLORS.canvas,
   },
   header: {
