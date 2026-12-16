@@ -18,6 +18,7 @@
       }
     },
     "android": {
+      "package": "com.devst0ic.snapledger",
       "adaptiveIcon": {
         "backgroundColor": "#F7F7F5",
         "foregroundImage": "./assets/android-icon-foreground.png",
