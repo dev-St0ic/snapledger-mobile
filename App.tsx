@@ -3,6 +3,7 @@ import * as Haptics from 'expo-haptics';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Linking,
   Platform,
   Pressable,
   StyleSheet,
@@ -329,6 +330,11 @@ function SnapLedgerApp() {
   );
 }
 
+const ANDROID_APK_URL =
+  process.env.EXPO_PUBLIC_ANDROID_APK_URL ??
+  'https://expo.dev/accounts/st0icc/projects/snapledger-mobile/builds/c7f080d8-0dcd-4a9e-acc9-3fd5dbb24167';
+const GITHUB_REPO_URL = 'https://github.com/dev-St0ic/snapledger-mobile';
+
 export default function App() {
   const { width } = useWindowDimensions();
 
@@ -338,6 +344,25 @@ export default function App() {
         <View style={styles.webStage}>
           <View style={styles.webPhoneFrame}>
             <SnapLedgerApp />
+          </View>
+          <View style={styles.webFooterBar}>
+            <Text style={styles.webFooterLabel}>SnapLedger Mobile · Expo + n8n</Text>
+            <View style={styles.webFooterActions}>
+              <Pressable
+                onPress={() => Linking.openURL(GITHUB_REPO_URL)}
+                style={({ pressed }) => [styles.webLinkBtn, pressed && { opacity: 0.7 }]}
+              >
+                <Feather name="github" size={13} color={COLORS.inkSecondary} />
+                <Text style={styles.webLinkText}>GitHub</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => Linking.openURL(ANDROID_APK_URL)}
+                style={({ pressed }) => [styles.webApkBtn, pressed && { opacity: 0.88 }]}
+              >
+                <Feather name="download" size={13} color={COLORS.onObsidian} />
+                <Text style={styles.webApkText}>Download Android APK</Text>
+              </Pressable>
+            </View>
           </View>
         </View>
       </SafeAreaProvider>
@@ -357,19 +382,69 @@ const styles = StyleSheet.create({
     backgroundColor: '#E8E6DF',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 16,
+    paddingVertical: 14,
     paddingHorizontal: 12,
+    gap: 12,
   },
   webPhoneFrame: {
     width: '100%',
     maxWidth: 404,
-    height: '100%',
-    maxHeight: 844,
+    flex: 1,
+    maxHeight: 808,
     borderRadius: 32,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: COLORS.borderStrong,
     backgroundColor: COLORS.canvas,
+  },
+  webFooterBar: {
+    width: '100%',
+    maxWidth: 404,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 4,
+    gap: 10,
+  },
+  webFooterLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.inkMuted,
+  },
+  webFooterActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  webLinkBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: RADIUS.pill,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.borderStrong,
+  },
+  webLinkText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.inkSecondary,
+  },
+  webApkBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 13,
+    paddingVertical: 7,
+    borderRadius: RADIUS.pill,
+    backgroundColor: COLORS.obsidian,
+  },
+  webApkText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.onObsidian,
   },
   safeArea: {
     flex: 1,

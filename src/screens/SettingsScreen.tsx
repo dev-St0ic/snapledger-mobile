@@ -3,7 +3,9 @@ import * as Haptics from 'expo-haptics';
 import React, { useEffect, useState } from 'react';
 import {
   Alert,
+  Linking,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -264,6 +266,28 @@ export function SettingsScreen({
               </View>
             </View>
           </View>
+
+          {Platform.OS === 'web' ? (
+            <View style={styles.section}>
+              <Text style={styles.sectionLabel}>NATIVE ANDROID BUILD</Text>
+              <View style={styles.group}>
+                <Text style={styles.pushNote}>
+                  Install the standalone Android APK built with Expo EAS (camera, haptics, and native notifications).
+                </Text>
+                <Pressable
+                  onPress={() =>
+                    Linking.openURL(
+                      process.env.EXPO_PUBLIC_ANDROID_APK_URL ??
+                        'https://expo.dev/accounts/st0icc/projects/snapledger-mobile/builds/c7f080d8-0dcd-4a9e-acc9-3fd5dbb24167'
+                    )
+                  }
+                  style={styles.primaryBtn}
+                >
+                  <Text style={styles.primaryBtnText}>Download Android APK</Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : null}
 
           <Pressable onPress={handleConfirmReset} style={styles.resetRow}>
             <Feather name="rotate-ccw" size={14} color={COLORS.inkMuted} />
